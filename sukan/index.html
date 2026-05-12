@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Pendaftaran Sukan Sekolah</title>
+    <!-- Memuatkan Tailwind CSS untuk rekaan -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Memuatkan FontAwesome untuk Ikon -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body class="min-h-screen bg-slate-100 font-sans p-4 md:p-8">
+    <div class="max-w-6xl mx-auto space-y-8">
+        
+        <!-- Header -->
+        <div class="bg-white rounded-2xl shadow-sm p-6 flex items-center gap-4">
+            <img src="logo.png" alt="Logo SKPK Miri" class="w-16 h-16 md:w-20 md:h-20 object-contain rounded-full">
+            <div>
+                <h1 class="text-xl md:text-2xl font-bold text-slate-800">Sistem Pendaftaran Sukan</h1>
+                <p class="text-sm md:text-base text-slate-500">Sekolah Kebangsaan Pendidikan Khas Miri</p>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            
+            <!-- Bahagian Borang Pendaftaran -->
+            <div class="lg:col-span-1">
+                <div class="bg-white rounded-2xl shadow-sm p-6 sticky top-8">
+                    <div class="flex items-center gap-2 mb-6">
+                        <span id="form-icon">
+                            <i class="fas fa-user-plus text-blue-600 text-xl"></i>
+                        </span>
+                        <h2 id="form-title" class="text-lg font-semibold text-slate-800">Daftar Peserta Baru</h2>
+                    </div>
+
+                    <form id="daftar-form" class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1">Nama Peserta</label>
+                            <input type="text" id="nama" placeholder="Contoh: Ali bin Abu" class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all" />
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1">No. Peserta</label>
+                            <input type="text" id="noPeserta" placeholder="Contoh: H101" class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all" />
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1">Nama Acara</label>
+                            <select id="acara" class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all">
+                                <!-- Pilihan acara akan dimasukkan melalui JavaScript -->
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1">Rumah Sukan</label>
+                            <select id="rumah" class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all">
+                                <!-- Pilihan rumah akan dimasukkan melalui JavaScript -->
+                            </select>
+                        </div>
+
+                        <div class="mt-6 flex flex-col gap-3">
+                            <button type="submit" id="submit-btn" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2.5 rounded-lg transition-colors flex justify-center items-center gap-2">
+                                <i class="fas fa-user-plus"></i> Tambah Peserta
+                            </button>
+
+                            <button type="button" id="cancel-btn" onclick="batalEdit()" class="hidden w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium py-2.5 rounded-lg transition-colors flex justify-center items-center gap-2">
+                                <i class="fas fa-times"></i> Batal
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Bahagian Senarai Mengikut Rumah Sukan -->
+            <div class="lg:col-span-2 space-y-6" id="rumah-container">
+                <!-- Senarai rumah akan dijana oleh JavaScript -->
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Skrip Logik Aplikasi -->
+    <script>
+        // Data Asas
+        const senaraiAcara = [
+            '100m', '200m', '400m', '800m', '4x100m', '4x400m', 
+            'Lompat Jauh', 'Lompat Tinggi', 'Lontar Peluru', 'Rejam Lembing'
+        ];
+
+        // Tetapan tema untuk Rumah Sukan (Disenaraikan kelas penuh untuk Tailwind CDN)
+        const rumahSukanInfo = {
+            Hijau: { color: 'bg-green-600', light: 'bg-green-50', border: 'border-green-200', borderTop: 'border-t-green-200' },
+            Kuning: { color: 'bg-yellow-500', light: 'bg-yellow-50', border: 'border-yellow-200', borderTop: 'border-t-yellow-200' },
+            Merah: { color: 'bg-red-600', light: 'bg-red-50', border: 'border-red-200', borderTop: 'border-t-red-200' }
+        };
+
+        // State Aplikasi
+        let senaraiPeserta = [
+            { id: 1, nama: 'Ahmad bin Abu', noPeserta: 'H001', acara: '100m', rumah: 'Hijau' },
+            { id: 2, nama: 'Siti Nurhaliza', noPeserta: 'K012', acara: 'Lompat Jauh', rumah: 'Kuning' }
+        ];
+        let editingId = null;
+
+        // Rujukan Elemen DOM
+        const form = document.getElementById('daftar-form');
+        const namaInput = document.getElementById('nama');
+        const noPesertaInput = document.getElementById('noPeserta');
+        const acaraSelect = document.getElementById('acara');
+        const rumahSelect = document.getElementById('rumah');
+        const formTitle = document.getElementById('form-title');
+        const formIcon = document.getElementById('form-icon');
+        const submitBtn = document.getElementById('submit-btn');
+        const cancelBtn = document.getElementById('cancel-btn');
+        const container = document.getElementById('rumah-container');
+
+        // Fungsi Memasukkan Pilihan ke dalam Dropdown
+        function initDropdowns() {
+            senaraiAcara.forEach(acara => {
+                const opt = document.createElement('option');
+                opt.value = acara; opt.textContent = acara;
+                acaraSelect.appendChild(opt);
+            });
+            Object.keys(rumahSukanInfo).forEach(rumah => {
+                const opt = document.createElement('option');
+                opt.value = rumah; opt.textContent = 'Rumah ' + rumah;
+                rumahSelect.appendChild(opt);
+            });
+        }
+
+        // Fungsi Mengemaskini Paparan Senarai
+        function renderList() {
+            container.innerHTML = ''; // Kosongkan paparan lama
+            
+            Object.entries(rumahSukanInfo).forEach(([rumah, theme]) => {
+                const pesertaRumah = senaraiPeserta.filter(p => p.rumah === rumah);
+                
+                const card = document.createElement('div');
+                card.className = `bg-white rounded-2xl shadow-sm border-t-4 ${theme.borderTop}`;
+
+                let tbodyHtml = '';
+                if (pesertaRumah.length === 0) {
+                    tbodyHtml = `
+                    <div class="text-center py-8 text-slate-400 flex flex-col items-center">
+                        <i class="fas fa-users text-3xl mb-2 opacity-20"></i>
+                        <p>Belum ada peserta didaftarkan.</p>
+                    </div>`;
+                } else {
+                    const barisanPeserta = pesertaRumah.map(p => `
+                        <tr class="border-b border-slate-50 last:border-0 hover:bg-slate-50 transition-colors">
+                            <td class="py-3 font-medium text-slate-700">${p.noPeserta}</td>
+                            <td class="py-3 text-slate-800">${p.nama}</td>
+                            <td class="py-3 text-slate-600">
+                                <span class="px-2 py-1 rounded-md text-xs font-medium ${theme.light} text-slate-700 border ${theme.border}">
+                                    ${p.acara}
+                                </span>
+                            </td>
+                            <td class="py-3 text-right">
+                                <div class="flex items-center justify-end gap-2">
+                                    <button onclick="editPeserta(${p.id})" class="text-amber-500 hover:text-amber-600 transition-colors p-1 bg-amber-50 hover:bg-amber-100 rounded-md" title="Kemaskini">
+                                        <i class="fas fa-pencil-alt"></i>
+                                    </button>
+                                    <button onclick="padamPeserta(${p.id})" class="text-red-500 hover:text-red-600 transition-colors p-1 bg-red-50 hover:bg-red-100 rounded-md" title="Padam">
+                                        <i class="fas fa-trash-alt"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    `).join('');
+
+                    tbodyHtml = `
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="text-sm text-slate-500 border-b border-slate-200">
+                                    <th class="pb-3 font-medium">No. Peserta</th>
+                                    <th class="pb-3 font-medium">Nama Peserta</th>
+                                    <th class="pb-3 font-medium">Acara</th>
+                                    <th class="pb-3 font-medium text-right">Tindakan</th>
+                                </tr>
+                            </thead>
+                            <tbody class="text-sm">
+                                ${barisanPeserta}
+                            </tbody>
+                        </table>
+                    </div>`;
+                }
+
+                card.innerHTML = `
+                    <div class="px-6 py-4 border-b border-slate-100 flex justify-between items-center">
+                        <h3 class="text-lg font-bold flex items-center gap-2 text-slate-800">
+                            <span class="w-3 h-3 rounded-full ${theme.color}"></span>
+                            Rumah ${rumah}
+                        </h3>
+                        <span class="bg-slate-100 text-slate-600 px-3 py-1 rounded-full text-sm font-medium">
+                            ${pesertaRumah.length} Peserta
+                        </span>
+                    </div>
+                    <div class="p-6">
+                        ${tbodyHtml}
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        // Fungsi Submit Borang (Tambah / Kemaskini)
+        form.addEventListener('submit', (e) => {
+            e.preventDefault(); // Elak page refresh
+            
+            const nama = namaInput.value.trim();
+            const noPeserta = noPesertaInput.value.trim();
+            const acara = acaraSelect.value;
+            const rumah = rumahSelect.value;
+
+            if (!nama || !noPeserta) {
+                alert("Sila isi nama dan nombor peserta!");
+                return;
+            }
+
+            if (editingId) {
+                // Mod Kemaskini
+                const index = senaraiPeserta.findIndex(p => p.id === editingId);
+                if (index !== -1) {
+                    senaraiPeserta[index] = { id: editingId, nama, noPeserta, acara, rumah };
+                }
+                batalEdit(); // Reset form
+            } else {
+                // Mod Tambah Baru
+                senaraiPeserta.push({
+                    id: Date.now(),
+                    nama, noPeserta, acara, rumah
+                });
+                // Hanya kosongkan teks, biarkan rumah/acara kekal untuk senangkan kemasukan seterusnya
+                namaInput.value = '';
+                noPesertaInput.value = '';
+            }
+            
+            renderList(); // Refresh paparan
+        });
+
+        // Fungsi Buka Mod Kemaskini
+        window.editPeserta = (id) => {
+            const p = senaraiPeserta.find(x => x.id === id);
+            if (!p) return;
+            
+            editingId = p.id;
+            namaInput.value = p.nama;
+            noPesertaInput.value = p.noPeserta;
+            acaraSelect.value = p.acara;
+            rumahSelect.value = p.rumah;
+
+            // Tukar Rupa Borang
+            formTitle.textContent = 'Kemaskini Peserta';
+            formIcon.innerHTML = '<i class="fas fa-pencil-alt text-amber-500 text-xl"></i>';
+            submitBtn.innerHTML = '<i class="fas fa-save"></i> Simpan Kemaskini';
+            submitBtn.className = 'w-full text-white font-medium py-2.5 rounded-lg transition-colors flex justify-center items-center gap-2 bg-amber-500 hover:bg-amber-600';
+            cancelBtn.classList.remove('hidden');
+            
+            window.scrollTo({ top: 0, behavior: 'smooth' }); // Skrol ke atas
+        };
+
+        // Fungsi Batal Kemaskini
+        window.batalEdit = () => {
+            editingId = null;
+            namaInput.value = '';
+            noPesertaInput.value = '';
+            
+            // Kembalikan Rupa Borang
+            formTitle.textContent = 'Daftar Peserta Baru';
+            formIcon.innerHTML = '<i class="fas fa-user-plus text-blue-600 text-xl"></i>';
+            submitBtn.innerHTML = '<i class="fas fa-user-plus"></i> Tambah Peserta';
+            submitBtn.className = 'w-full text-white font-medium py-2.5 rounded-lg transition-colors flex justify-center items-center gap-2 bg-blue-600 hover:bg-blue-700';
+            cancelBtn.classList.add('hidden');
+        };
+
+        // Fungsi Padam
+        window.padamPeserta = (id) => {
+            const sahkan = confirm("Adakah anda pasti mahu memadam peserta ini?");
+            if (sahkan) {
+                senaraiPeserta = senaraiPeserta.filter(p => p.id !== id);
+                renderList();
+            }
+        };
+
+        // Mulakan aplikasi semasa laman dibuka
+        initDropdowns();
+        renderList();
+    </script>
+</body>
+</html>
